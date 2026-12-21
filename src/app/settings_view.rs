@@ -7,6 +7,7 @@ use super::{
 };
 use crate::{
     config::Config,
+    discover,
     i18n::I18n,
     net::{self, IpError},
     rpi::{Client, RpiDialect, RpiError, Unreachable},
@@ -49,6 +50,9 @@ pub struct SettingsView {
     test_rx: Option<mpsc::Receiver<TestResult>>,
     pub last_test: Option<TestResult>,
     saved_flash: Option<f64>,
+    find_rx: Option<mpsc::Receiver<Vec<Ipv4Addr>>>,
+    /// Result of the last "Find console" search; cleared when a new search starts.
+    pub found: Option<Vec<Ipv4Addr>>,
 }
 
 /// Text fields as typed; validated on every frame (DESIGN 4.5).
@@ -60,8 +64,10 @@ pub struct Draft {
     pub pc_ip: String,
     pub server_port: String,
     pub language: String,
+    pub theme: String,
     pub splash: bool,
     pub notifications: bool,
+    pub update_check: bool,
 }
 
 impl Draft {
@@ -73,8 +79,10 @@ impl Draft {
             pc_ip: c.pc_ip_override.clone().unwrap_or_default(),
             server_port: c.server_port.to_string(),
             language: c.language.clone(),
+            theme: c.theme.clone(),
             splash: c.splash_enabled,
             notifications: c.notifications_enabled,
+            update_check: c.update_check,
         }
     }
 
@@ -101,8 +109,10 @@ impl Draft {
             server_port: Self::port(&self.server_port)?,
             pc_ip_override: pc,
             language: self.language.clone(),
+            theme: self.theme.clone(),
             splash_enabled: self.splash,
             notifications_enabled: self.notifications,
+            update_check: self.update_check,
             ..base.clone()
         })
     }
@@ -115,11 +125,90 @@ impl SettingsView {
             test_rx: None,
             last_test: None,
             saved_flash: None,
+            find_rx: None,
+            found: None,
         }
     }
 
     pub fn testing(&self) -> bool {
         self.test_rx.is_some()
+    }
+
+    pub fn finding(&self) -> bool {
+        self.find_rx.is_some()
+    }
+
+    /// Starts a console search in the background (`discover::find` blocks for a few seconds).
+    fn start_find(&mut self, ctx: &egui::Context, port: u16, pc: Option<Ipv4Addr>) {
+        if self.finding() {
+            return;
+        }
+        self.found = None;
+        let (tx, rx) = mpsc::channel();
+        self.find_rx = Some(rx);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(discover::find(port, pc));
+            ctx.request_repaint();
+        });
+    }
+
+    /// Polls a running search. A dead thread (Disconnected) ends the search without a result.
+    fn poll_find(&mut self) {
+        let Some(rx) = self.find_rx.as_ref() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(ips) => {
+                self.find_rx = None;
+                self.finish_find(ips);
+            }
+            Err(mpsc::TryRecvError::Empty) => {}
+            Err(mpsc::TryRecvError::Disconnected) => self.find_rx = None,
+        }
+    }
+
+    /// One console fills the IP field; none or several leave the field alone. Nothing is saved.
+    pub fn finish_find(&mut self, ips: Vec<Ipv4Addr>) {
+        if let [ip] = ips.as_slice() {
+            self.draft.console_ip = ip.to_string();
+        }
+        self.found = Some(ips);
+    }
+
+    /// Result of the last search, shown under the console IP row.
+    fn find_result(&mut self, ui: &mut Ui, p: &Palette, t: &I18n, cfg: &Config) {
+        let Some(ips) = self.found.clone() else {
+            return;
+        };
+        match ips.as_slice() {
+            [] => {
+                widgets::status(ui, p.warning, icon::WARNING, &t.t("find.none"));
+            }
+            [ip] => {
+                let text = t.t_args("find.one", &[("ip", &ip.to_string())]);
+                widgets::status(ui, p.success, icon::CHECK, &text);
+                if cfg.console_ip() != Some(*ip) {
+                    ui.label(
+                        RichText::new(t.t("find.save"))
+                            .color(p.text_secondary)
+                            .size(size::CAPTION),
+                    );
+                }
+            }
+            many => {
+                let text = t.t_args("find.many", &[("n", &many.len().to_string())]);
+                widgets::status(ui, p.info, icon::INFO, &text);
+                ui.horizontal_wrapped(|ui| {
+                    for ip in many {
+                        if widgets::button(ui, p, Kind::Secondary, None, &ip.to_string()).clicked()
+                        {
+                            self.draft.console_ip = ip.to_string();
+                        }
+                    }
+                });
+            }
+        }
     }
 
     /// Polls a running test; returns the finished result once.
@@ -176,6 +265,7 @@ impl SettingsView {
         show_guide: &mut bool,
     ) -> Option<Config> {
         let mut saved = None;
+        self.poll_find();
         let now = ui.input(|i| i.time);
         let err = |ui: &mut Ui, msg: &str| {
             ui.label(super::fonts::job(
@@ -225,6 +315,31 @@ impl SettingsView {
                             180.0,
                             true,
                         );
+                        let port = Draft::port(&self.draft.console_port);
+                        let finding = self.finding();
+                        let label = if finding {
+                            t.t("find.running")
+                        } else {
+                            t.t("find.button")
+                        };
+                        if widgets::button_enabled(
+                            ui,
+                            p,
+                            Kind::Secondary,
+                            Some(icon::SEARCH),
+                            &label,
+                            !finding && port.is_some(),
+                        )
+                        .clicked()
+                            && let Some(port) = port
+                        {
+                            let pc = if self.draft.pc_manual {
+                                self.draft.pc_ip.trim().parse::<Ipv4Addr>().ok()
+                            } else {
+                                None
+                            };
+                            self.start_find(ui.ctx(), port, pc);
+                        }
                         ui.label(
                             RichText::new(t.t("settings.console_ip.hint"))
                                 .color(p.text_secondary)
@@ -237,6 +352,7 @@ impl SettingsView {
                         Err(IpError::NotUnicast) => err(ui, &t.t("settings.err.ip_unicast")),
                         _ => {}
                     }
+                    self.find_result(ui, p, t, cfg);
                     ui.horizontal(|ui| {
                         field(
                             ui,
@@ -417,8 +533,28 @@ impl SettingsView {
                                 }
                             });
                     });
+                    ui.horizontal(|ui| {
+                        ui.add_sized(
+                            [180.0, 24.0],
+                            egui::Label::new(
+                                RichText::new(t.t("settings.theme")).color(p.text_secondary),
+                            ),
+                        );
+                        egui::ComboBox::from_id_salt("theme")
+                            .selected_text(t.t(&format!("theme.{}", self.draft.theme)))
+                            .show_ui(ui, |ui| {
+                                for th in ["system", "dark", "light"] {
+                                    ui.selectable_value(
+                                        &mut self.draft.theme,
+                                        th.to_string(),
+                                        t.t(&format!("theme.{th}")),
+                                    );
+                                }
+                            });
+                    });
                     ui.checkbox(&mut self.draft.splash, t.t("settings.splash"));
                     ui.checkbox(&mut self.draft.notifications, t.t("settings.notifications"));
+                    ui.checkbox(&mut self.draft.update_check, t.t("settings.update_check"));
                     ui.horizontal(|ui| {
                         ui.add_sized(
                             [180.0, 24.0],
@@ -728,5 +864,24 @@ mod tests {
         assert!(d.to_config(&base).is_none());
         d.server_port = "9000".into();
         assert_eq!(d.to_config(&base).unwrap().server_port, 9000);
+    }
+
+    #[test]
+    fn find_result_fills_ip_only_for_one_console() {
+        let one = Ipv4Addr::new(192, 168, 1, 50);
+        let mut v = SettingsView::new(&Config::default());
+        v.finish_find(vec![one]);
+        assert_eq!(v.draft.console_ip, "192.168.1.50");
+        assert_eq!(v.found, Some(vec![one]));
+
+        let mut v = SettingsView::new(&Config::default());
+        v.finish_find(Vec::new());
+        assert_eq!(v.draft.console_ip, "");
+        assert_eq!(v.found, Some(Vec::new()));
+
+        let mut v = SettingsView::new(&Config::default());
+        v.finish_find(vec![one, Ipv4Addr::new(192, 168, 1, 60)]);
+        assert_eq!(v.draft.console_ip, "");
+        assert_eq!(v.found.as_ref().map(Vec::len), Some(2));
     }
 }

@@ -230,13 +230,27 @@ pub fn banner(
     text: &str,
     action: Option<&str>,
 ) -> bool {
+    banner_with_close(ui, p, kind, title, text, action, None).0
+}
+
+/// `banner` plus an optional close button (`close` = its tooltip and accessible name).
+/// Returns (action clicked, close clicked).
+pub fn banner_with_close(
+    ui: &mut Ui,
+    p: &Palette,
+    kind: BannerKind,
+    title: &str,
+    text: &str,
+    action: Option<&str>,
+    close: Option<&str>,
+) -> (bool, bool) {
     let (bg, fg, ic) = match kind {
         BannerKind::Info => (p.banner_info, p.info, icon::INFO),
         BannerKind::Warning => (p.banner_warning, p.warning, icon::WARNING),
         BannerKind::Danger => (p.banner_danger, p.danger, icon::WARNING_OCTAGON),
         BannerKind::Success => (p.banner_success, p.success, icon::CHECK),
     };
-    let mut clicked = false;
+    let (mut clicked, mut closed) = (false, false);
     egui::Frame::new()
         .fill(bg)
         .corner_radius(CornerRadius::same(12))
@@ -244,29 +258,39 @@ pub fn banner(
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(fonts::icon_rt(ic, size::HEADING).color(fg));
-                ui.vertical(|ui| {
-                    ui.label(
-                        egui::RichText::new(title)
-                            .color(fg)
-                            .font(fonts::semibold(size::BODY)),
-                    );
-                    if !text.is_empty() {
-                        ui.label(
-                            egui::RichText::new(text)
-                                .color(p.text_primary)
-                                .font(fonts::regular(size::CAPTION)),
-                        );
+                // buttons are placed first, from the right; the text then wraps in the space left,
+                // so it never runs under them
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if let Some(tip) = close {
+                        let r = button(ui, p, Kind::Ghost, Some(icon::X), "").on_hover_text(tip);
+                        // the icon-only button has no text, so give screen readers the tooltip
+                        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
+                        closed = r.clicked();
                     }
-                });
-                if let Some(a) = action {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if let Some(a) = action {
                         clicked = button(ui, p, Kind::Secondary, None, a).clicked();
+                    }
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.label(fonts::icon_rt(ic, size::HEADING).color(fg));
+                        ui.vertical(|ui| {
+                            ui.label(
+                                egui::RichText::new(title)
+                                    .color(fg)
+                                    .font(fonts::semibold(size::BODY)),
+                            );
+                            if !text.is_empty() {
+                                ui.label(
+                                    egui::RichText::new(text)
+                                        .color(p.text_primary)
+                                        .font(fonts::regular(size::CAPTION)),
+                                );
+                            }
+                        });
                     });
-                }
+                });
             });
         });
-    clicked
+    (clicked, closed)
 }
 
 /// 2 px sunset stripe at the top of the window (DESIGN 3, `decor.sunset`).

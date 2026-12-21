@@ -79,10 +79,14 @@ pub struct App {
     pending_tab: Option<Tab>,
     splash: Option<splash::Splash>,
     queue_loaded: Option<mpsc::Sender<()>>,
-    /// Debug-only override for screenshots (`--theme light|dark`); the app follows Windows otherwise.
+    /// Debug-only override for screenshots (`--theme light|dark`); otherwise the Settings theme applies.
     force_theme: Option<bool>,
     tray: Option<crate::tray::Tray>,
     notes: notify::Tracker,
+    /// Startup update check; taken once when it arrives (a failed check is only logged).
+    update_rx: Option<mpsc::Receiver<Result<Option<String>, String>>>,
+    /// Newer version for the banner; hidden until the next start.
+    update_version: Option<String>,
 }
 
 use log_view::LogView;
@@ -113,7 +117,7 @@ impl App {
             cc.egui_ctx.set_zoom_factor(z);
         }
         cc.egui_ctx
-            .options_mut(|o| o.theme_preference = egui::ThemePreference::System);
+            .options_mut(|o| o.theme_preference = theme_preference(&cfg.theme));
         let (etx, erx) = mpsc::channel();
         let ctx = cc.egui_ctx.clone();
         let h = engine::spawn(
@@ -159,6 +163,15 @@ impl App {
         if cfg.console_ip().is_some() {
             settings.start_test(&cc.egui_ctx, cfg.clone(), None, &t);
         }
+        let update_rx = cfg.update_check.then(|| {
+            let (tx, rx) = mpsc::channel();
+            let ctx = cc.egui_ctx.clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(crate::update::check());
+                ctx.request_repaint();
+            });
+            rx
+        });
         let (loaded_tx, loaded_rx) = mpsc::channel();
         let splash_state = cfg
             .splash_enabled
@@ -206,7 +219,65 @@ impl App {
             },
             tray,
             notes: notify::Tracker::default(),
+            update_rx,
+            update_version: None,
         }
+    }
+
+    /// Takes the startup update check's result once it arrives; a failed check is only logged.
+    fn poll_update(&mut self) {
+        let Some(rx) = self.update_rx.as_ref() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(res) => {
+                self.update_rx = None;
+                match res {
+                    Ok(Some(v)) => {
+                        self.log.info("app", format!("new version available: {v}"));
+                        self.update_version = Some(v);
+                    }
+                    Ok(None) => {}
+                    Err(e) => {
+                        self.log.info("app", "update check failed").field("err", e);
+                    }
+                }
+            }
+            Err(mpsc::TryRecvError::Empty) => {}
+            Err(mpsc::TryRecvError::Disconnected) => self.update_rx = None,
+        }
+    }
+
+    /// "Version is available" banner; the close button hides it until the next start.
+    fn update_banner(&mut self, ui: &mut Ui, p: &Palette) {
+        let Some(v) = self.update_version.clone() else {
+            return;
+        };
+        let title = self.t.t_args("banner.update.title", &[("version", &v)]);
+        let text = self.t.t_args(
+            "banner.update.text",
+            &[("current", env!("CARGO_PKG_VERSION"))],
+        );
+        let action = self.t.t("banner.update.action");
+        let close = self.t.t("banner.update.close");
+        let (open, closed) = widgets::banner_with_close(
+            ui,
+            p,
+            BannerKind::Info,
+            &title,
+            &text,
+            Some(&action),
+            Some(&close),
+        );
+        if open {
+            let _ = std::process::Command::new("explorer")
+                .arg(crate::update::RELEASES_URL)
+                .spawn();
+        }
+        if closed {
+            self.update_version = None;
+        }
+        widgets::space(ui, 2);
     }
 
     fn drain_events(&mut self, ctx: &egui::Context, now: f64) {
@@ -596,6 +667,8 @@ impl App {
                     self.switch(Tab::Settings, now);
                 }
                 widgets::space(ui, 2);
+            } else {
+                self.update_banner(ui, p);
             }
             return;
         };
@@ -794,9 +867,22 @@ impl eframe::App for App {
         if let Some(r) = self.settings.poll() {
             self.reach = Some(r);
         }
+        self.poll_update();
+        // theme applies immediately, even before Save (like the language); the debug --theme wins
+        let pref = match self.force_theme {
+            Some(true) => egui::ThemePreference::Dark,
+            Some(false) => egui::ThemePreference::Light,
+            None => theme_preference(&self.settings.draft.theme),
+        };
+        ctx.set_theme(pref);
+        let force_dark = match pref {
+            egui::ThemePreference::Dark => Some(true),
+            egui::ThemePreference::Light => Some(false),
+            egui::ThemePreference::System => None,
+        };
         if self
             .theme
-            .update(&ctx, now, anim::dur(anim::THEME) as f64, self.force_theme)
+            .update(&ctx, now, anim::dur(anim::THEME) as f64, force_dark)
         {
             ctx.request_repaint();
         }
@@ -916,6 +1002,9 @@ impl eframe::App for App {
                                 let mut new = new;
                                 new.window = self.cfg.window;
                                 self.cfg = new;
+                                if !self.cfg.update_check {
+                                    self.update_version = None;
+                                }
                                 if let Err(e) = config::save(&self.data_dir, &self.cfg) {
                                     self.log
                                         .error("app", "cannot save config.json")
@@ -987,6 +1076,15 @@ impl eframe::App for App {
                 .field("err", e);
         }
         self.log.info("app", "exit");
+    }
+}
+
+/// Stored theme name ("system", "dark", "light") as egui's preference.
+fn theme_preference(name: &str) -> egui::ThemePreference {
+    match name {
+        "dark" => egui::ThemePreference::Dark,
+        "light" => egui::ThemePreference::Light,
+        _ => egui::ThemePreference::System,
     }
 }
 

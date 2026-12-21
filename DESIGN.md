@@ -40,14 +40,14 @@ Distribucija: javni GitHub repo, MIT licenca, verzije po Semantic Versioning (pr
 
 | Stavka | Status |
 |---|---|
-| Skeniranje mreže / auto-otkrivanje PS4 | v2 |
-| Windows toast obavještenja | v2 |
-| Provjera novih verzija (auto-update) | v2 |
+| Skeniranje mreže / auto-otkrivanje PS4 | urađeno u 1.2.0 (`src/discover.rs`, samo na klik) |
+| Windows toast obavještenja | urađeno u 1.1.0 |
+| Provjera novih verzija | urađeno u 1.2.0 (`src/update.rs`, samo obavijest; bez auto-update) |
 | Profil za originalni flatz RPI (port 12800, bez 3.57/3.58 pravila) | v2 |
 | Lista svih instaliranih naslova sa konzole (RPI nema takav endpoint) | nije moguće |
-| Ručni izbor teme (override Sistem/Tamna/Svijetla) | v2 |
+| Ručni izbor teme (override Sistem/Tamna/Svijetla) | urađeno u 1.2.0 |
 | Više konzola, HTTPS, FTP, 32-bit Windows, Linux/macOS | nije planirano |
-| Preuzimanje sadržaja s interneta, baze naslova, cover art | nikad (sve se čita lokalno iz pkg-a) |
+| Preuzimanje sadržaja s interneta (osim broja zadnje verzije sa GitHub API-ja), baze naslova, cover art | nikad (sve se čita lokalno iz pkg-a) |
 
 ### 1.3 Pravni i brend okvir
 
@@ -919,6 +919,8 @@ Ikone se ne keširaju na disku: pri učitavanju reda čita se samo icon0 entry i
   "server_port": 8095,
   "pc_ip_override": null,
   "language": "en",
+  "theme": "system",
+  "update_check": true,
   "splash_enabled": true,
   "firewall_notice_shown": true,
   "window": { "x": 120, "y": 80, "w": 1100, "h": 720, "maximized": false }

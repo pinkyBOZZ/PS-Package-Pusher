@@ -13,7 +13,7 @@
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/Windows%2011-x64-0078D6?logo=windows11&logoColor=white" alt="Windows 11 x64">
-  <img src="https://img.shields.io/badge/Rust-1.100-000000?logo=rust&logoColor=white" alt="Rust 1.100">
+  <img src="https://img.shields.io/badge/Rust-1.100.1-000000?logo=rust&logoColor=white" alt="Rust 1.100.1">
   <img src="https://img.shields.io/badge/UI-egui%200.37-5CC8FF" alt="egui 0.37">
   <img src="https://img.shields.io/badge/console-RPI%203.58-FF2E97" alt="Remote PKG Installer 3.58">
   <img src="https://img.shields.io/badge/languages-EN%20%7C%20BS-B98CFF" alt="English and Bosnian">
@@ -39,7 +39,7 @@
 | **Version** | see [Releases](../../releases); the app shows its version at the bottom of Settings |
 | **Works** | everything in the v1 feature list, tested end-to-end against a mock console |
 | **Tested on a PS4** | RPI 3.58, with two PCs and three different PS4 consoles: install of game / update / DLC and homebrew apps, packages > 4 GB, pause / resume, cancel, resume after closing the app; see Known limitations below for what was not tested |
-| **Next** | ideas for later versions: update check, finding the console on the network automatically |
+| **Looking for testers** | **Find console** (new in 1.2.0) is tested only against a mock console, not on a real PS4 yet |
 
 ## ✨ Features
 
@@ -52,8 +52,10 @@
 | 🗑️ **Uninstall** | From the queue or by Title ID / Content ID — always with a confirmation. |
 | 🧭 **Clear errors** | *What happened, why, what to do*, console error-code explanations and the console's own log. |
 | 🔔 **Notifications** | While you are in another app, Windows tells you when an install fails or the queue is done; one click brings the app back. Can be turned off in Settings. |
+| 📡 **Finds the console** | **Find console** in Settings searches your local network for a running RPI and fills in its IP. |
+| 🆕 **Update notice** | At startup the app checks GitHub for a newer version and shows a banner with a link. It never downloads anything by itself and can be turned off. |
 | 🔥 **Firewall helper** | One click (plus Windows' UAC prompt) creates a narrow rule: one port, Private network, local subnet. |
-| 🎨 **Feels good** | Follows the Windows light/dark theme, smooth animations (respects "Show animations"), splash screen, English and Bosnian. |
+| 🎨 **Feels good** | Follows the Windows light/dark theme (or always dark / light), smooth animations (respects "Show animations"), splash screen, English and Bosnian. |
 
 <p align="center">
   <img src="docs/screenshots/queue-light.png" width="380" alt="Queue in light theme, Bosnian">
@@ -101,7 +103,7 @@ sequenceDiagram
 1. Download `PS-Package-Pusher-<version>-win-x64.zip` from [Releases](../../releases), unzip it and start `ps-package-pusher.exe`.
 2. Allow the firewall (see below) when the app or Windows asks.
 3. On the PS4 start **Remote PKG Installer**; note the IP shown on the TV.
-4. In **Settings** enter that IP (`12801` stays) and press **Test connection** (`F5`). The app also checks the connection at startup and after you save Settings; the header shows the console state.
+4. In **Settings** press **Find console**, or enter that IP by hand (`12801` stays), then **Save**. To check the connection press **Test connection** (`F5`). The app also checks the connection at startup and after you save Settings; the header shows the console state.
 5. Drop your `.pkg` files on the window and press **Start queue** (`Ctrl+Enter`).
 
 ### 🔥 Windows Firewall
@@ -120,6 +122,10 @@ The executable is not code-signed, so Windows SmartScreen may say *"Windows prot
 ```powershell
 Get-FileHash .\PS-Package-Pusher-<version>-win-x64.zip -Algorithm SHA256
 ```
+
+### 🌐 What the app sends to the internet
+
+One thing only: at startup it asks the GitHub API for the number of the latest release. No data about you, your console or your packages is sent, but GitHub sees your IP address, as with any visit. Turn it off with **Settings → Check GitHub for a new version at startup**. Everything else stays on your local network.
 
 Settings, the queue and logs live in `%APPDATA%\PS Package Pusher`. Logs replace your user folder with `%USERPROFILE%`, so they are safe to attach to an issue.
 
@@ -175,6 +181,7 @@ Console error codes (`CE-…`, `0x8099…`) are explained where known; unknown o
 - Some RPI 3.58 behaviour is not confirmed yet (whether reinstalling keeps save data); the app tolerates both known variants of the JSON fields.
 - Not tested on a console yet: split packages, save data after uninstall, rest mode during a transfer, a pulled network cable or removed USB disk during a transfer, and package types other than game, update, DLC and homebrew app (for example themes).
 - A finished install is removed from the PS4 Downloads list about a minute after it completes. If you close the app within that minute, that entry stays; remove it in Notifications → Downloads.
+- **Find console** checks the first 254 addresses of each private network this PC is on (up to 4 networks). In a larger or separate network, enter the IP by hand.
 - One console at a time; HTTP only on the local network (RPI does not support HTTPS).
 - License-only DLCs (unlock keys, usually under 1 MB) cannot be installed over the network: the console refuses them. The app marks them as `PKG-08`; install them from USB with Package Installer.
 
@@ -182,7 +189,7 @@ Console error codes (`CE-…`, `0x8099…`) are explained where known; unknown o
 
 | Area | What | Why |
 |---|---|---|
-| Language | **Rust 1.100** (edition 2024), static CRT | one small `.exe`, no runtime to install |
+| Language | **Rust 1.100.1** (edition 2024), static CRT | one small `.exe`, no runtime to install |
 | UI | **egui / eframe 0.37** (glow), AccessKit | immediate-mode UI, no repaint when idle, screen-reader names |
 | Talking to RPI | **ureq 3** | blocking HTTP client, explicit timeouts, no proxy |
 | Serving packages | own HTTP server on `std::net` | Range > 4 GB, connection limit, IP filter |

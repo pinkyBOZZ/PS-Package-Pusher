@@ -17,8 +17,11 @@ pub struct Config {
     pub server_port: u16,
     pub pc_ip_override: Option<String>,
     pub language: String,
+    /// "system", "dark" or "light".
+    pub theme: String,
     pub splash_enabled: bool,
     pub notifications_enabled: bool,
+    pub update_check: bool,
     pub firewall_notice_shown: bool,
     pub window: Option<WindowState>,
 }
@@ -41,8 +44,10 @@ impl Default for Config {
             server_port: 8095,
             pc_ip_override: None,
             language: "en".into(),
+            theme: "system".into(),
             splash_enabled: true,
             notifications_enabled: true,
+            update_check: true,
             firewall_notice_shown: false,
             window: None,
         }
@@ -96,6 +101,9 @@ pub fn load(dir: &Path) -> (Config, Vec<LoadIssue>) {
     if !matches!(cfg.language.as_str(), "en" | "bs") {
         cfg.language = "en".into();
     }
+    if !matches!(cfg.theme.as_str(), "system" | "dark" | "light") {
+        cfg.theme = "system".into();
+    }
     cfg.schema = SCHEMA;
     (cfg, issues)
 }
@@ -126,16 +134,23 @@ mod tests {
         assert_eq!(c.server_port, 9000);
         assert_eq!(c.console_port, 12801);
         assert!(c.notifications_enabled); // missing in old files: default on
+        assert!(c.update_check); // missing in old files: default on
+        assert_eq!(c.theme, "system"); // missing in old files: follow Windows
         assert_eq!(c.console_ip, None);
         assert_eq!(i, vec![LoadIssue::InvalidConsoleIp("ps4.local".into())]);
 
+        std::fs::write(d.join(FILE), r#"{"theme":"pink"}"#).unwrap();
+        assert_eq!(load(&d).0.theme, "system");
+
         let c = Config {
             console_ip: Some("192.168.1.50".into()),
+            theme: "dark".into(),
             ..Default::default()
         };
         save(&d, &c).unwrap();
         let (c2, i) = load(&d);
         assert_eq!(c2.console_ip(), Some(Ipv4Addr::new(192, 168, 1, 50)));
+        assert_eq!(c2.theme, "dark");
         assert!(i.is_empty());
         std::fs::remove_dir_all(d).unwrap();
     }

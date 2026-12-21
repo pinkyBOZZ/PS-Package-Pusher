@@ -214,7 +214,7 @@ impl Palette {
     }
 }
 
-/// Follows the Windows theme with a 300 ms cross-fade (DESIGN 9.7, `motion.theme`).
+/// Follows the chosen theme (Settings; Windows by default) with a 300 ms cross-fade (DESIGN 9.7, `motion.theme`).
 pub struct ThemeState {
     from: Palette,
     to: Palette,
@@ -237,7 +237,7 @@ impl Default for ThemeState {
 
 impl ThemeState {
     /// Call once per frame. Returns true while the fade is running (caller requests repaint).
-    /// `force_dark`: debug override (`--theme`), otherwise follows `ctx.system_theme()`.
+    /// `force_dark`: Some overrides (`--theme` or the Settings choice), None follows `ctx.system_theme()`.
     pub fn update(
         &mut self,
         ctx: &egui::Context,
