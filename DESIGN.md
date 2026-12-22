@@ -811,7 +811,7 @@ Ulazi: kontekstni meni stavke "Deinstaliraj sa konzole…" ili `[⋯]` → "Dein
 | Async | **nema** tokio/async; std niti + `std::sync::mpsc` | malo istovremenih operacija; jednostavnije, manji binary |
 | HTTP klijent | `ureq` (blocking), proxy isključen, eksplicitni timeouti | minimalan, bez async runtime-a |
 | HTTP server | vlastiti GET/HEAD server nad `std::net` + Range logika (CP-0, spike S-4) | bez zavisnosti; socket timeouti, tiho odbijanje ne-whitelist IP-a i limit konekcija pod našom kontrolom; isti kod koristi mock |
-| UI | `eframe`/`egui` 0.37 (glow renderer, `default-features = false`, AccessKit uključen; CP-0), eframe persistence isključen | prozor/stanje se čuvaju u našem `config.json` |
+| UI | `eframe`/`egui` 0.38 (glow renderer, `default-features = false`, AccessKit uključen; CP-0), eframe persistence isključen | prozor/stanje se čuvaju u našem `config.json` |
 | Dijalozi | `rfd` | native Windows file/folder picker |
 | Slike | `image` sa samo `png` featureom | dekodiranje `icon0.png` |
 | Serijalizacija | `serde`, `serde_json` | config, queue, RPI API |

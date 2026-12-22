@@ -5,7 +5,12 @@ use resvg::{tiny_skia, usvg};
 
 fn render(svg: &str, size: u32, out: &str) {
     let data = std::fs::read(svg).expect("read svg");
-    let tree = usvg::Tree::from_data(&data, &usvg::Options::default()).expect("parse svg");
+    let tree = usvg::Tree::from_data(
+        &data,
+        &usvg::Options::default(),
+        &usvg::Resolvers::default(),
+    )
+    .expect("parse svg");
     let mut pix = tiny_skia::Pixmap::new(size, size).expect("pixmap");
     let s = size as f32 / tree.size().width();
     resvg::render(

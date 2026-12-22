@@ -14,7 +14,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Windows%2011-x64-0078D6?logo=windows11&logoColor=white" alt="Windows 11 x64">
   <img src="https://img.shields.io/badge/Rust-1.100.1-000000?logo=rust&logoColor=white" alt="Rust 1.100.1">
-  <img src="https://img.shields.io/badge/UI-egui%200.37-5CC8FF" alt="egui 0.37">
+  <img src="https://img.shields.io/badge/UI-egui%200.38-5CC8FF" alt="egui 0.38">
   <img src="https://img.shields.io/badge/console-RPI%203.58-FF2E97" alt="Remote PKG Installer 3.58">
   <img src="https://img.shields.io/badge/languages-EN%20%7C%20BS-B98CFF" alt="English and Bosnian">
 </p>
@@ -190,7 +190,7 @@ Console error codes (`CE-…`, `0x8099…`) are explained where known; unknown o
 | Area | What | Why |
 |---|---|---|
 | Language | **Rust 1.100.1** (edition 2024), static CRT | one small `.exe`, no runtime to install |
-| UI | **egui / eframe 0.37** (glow), AccessKit | immediate-mode UI, no repaint when idle, screen-reader names |
+| UI | **egui / eframe 0.38** (glow), AccessKit | immediate-mode UI, no repaint when idle, screen-reader names |
 | Talking to RPI | **ureq 3** | blocking HTTP client, explicit timeouts, no proxy |
 | Serving packages | own HTTP server on `std::net` | Range > 4 GB, connection limit, IP filter |
 | Packages | own PKG / param.sfo parser + **image** | fuzz-tested, reads only the header region |

@@ -186,7 +186,6 @@ impl Palette {
         v.extreme_bg_color = self.bg_surface2;
         v.text_edit_bg_color = Some(self.bg_surface2);
         v.faint_bg_color = self.bg_surface;
-        v.code_bg_color = self.bg_surface2;
         v.warn_fg_color = self.warning;
         v.error_fg_color = self.danger;
         v.selection.bg_fill = self.bg_selected;

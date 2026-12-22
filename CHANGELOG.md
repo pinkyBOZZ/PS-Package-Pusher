@@ -2,6 +2,14 @@
 
 All notable changes to PS Package Pusher. Versions follow Semantic Versioning.
 
+## 1.2.0-rc.2
+
+Test version, same features as 1.2.0-rc.1. Find console was tested against a mock console, not on a real PS4 yet.
+
+### Changed
+
+- All libraries updated to their newest versions, including the UI library (egui 0.38) and the HTTP client that talks to the console (ureq 3.6). Nothing should look or work differently; please report it if something does.
+
 ## 1.2.0-rc.1
 
 Test version. Find console was tested against a mock console, not on a real PS4 yet. Sending and installing packages works as in 1.1.1.
