@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/pinkyBOZZ/PS-Package-Pusher/actions/workflows/ci.yml"><img src="https://github.com/pinkyBOZZ/PS-Package-Pusher/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/pinkyBOZZ/PS-Package-Pusher/releases"><img src="https://img.shields.io/github/v/release/pinkyBOZZ/PS-Package-Pusher?include_prereleases&label=release&color=7B2FF7" alt="Release"></a>
+  <a href="https://github.com/pinkyBOZZ/PS-Package-Pusher/releases"><img src="https://img.shields.io/github/v/release/pinkyBOZZ/PS-Package-Pusher?label=release&color=7B2FF7" alt="Release"></a>
   <img src="https://img.shields.io/badge/status-stable-2EA043" alt="Status: stable">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-00B4D8" alt="License: MIT"></a>
 </p>
