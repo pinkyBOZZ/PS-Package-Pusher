@@ -39,7 +39,7 @@
 | **Version** | see [Releases](../../releases); the app shows its version at the bottom of Settings |
 | **Works** | everything in the v1 feature list, tested end-to-end against a mock console |
 | **Tested on a PS4** | RPI 3.58, with two PCs and three different PS4 consoles: install of game / update / DLC and homebrew apps, packages > 4 GB, pause / resume, cancel, resume after closing the app; see Known limitations below for what was not tested |
-| **Looking for testers** | **Find console** (new in 1.2.0) is tested only against a mock console, not on a real PS4 yet |
+| **Looking for testers** | **Find console** (new in 1.2.0) was developed against a mock console. One tester reported that the 1.2.0 test version works on their PS4; more reports are welcome |
 
 ## ✨ Features
 

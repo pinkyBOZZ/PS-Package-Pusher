@@ -2,6 +2,22 @@
 
 All notable changes to PS Package Pusher. Versions follow Semantic Versioning.
 
+## 1.2.0
+
+### Added
+
+- Settings → "Find console" searches the local network for a console running Remote PKG Installer and fills in its IP. If it finds several, you choose one.
+- When a newer version is on GitHub, a banner with a link is shown at startup. Nothing is downloaded automatically; the check can be turned off in Settings.
+- Settings → Theme: follow Windows (default), dark or light.
+
+### Changed
+
+- All libraries updated to their newest versions, including the UI library (egui 0.38) and the HTTP client that talks to the console (ureq 3.6).
+
+### Fixed
+
+- The explanations for console errors 0x80990015 and 0x80991404 no longer mention old test versions.
+
 ## 1.2.0-rc.2
 
 Test version, same features as 1.2.0-rc.1. Find console was tested against a mock console, not on a real PS4 yet.
