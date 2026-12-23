@@ -57,6 +57,6 @@ jobs:
             *-*) flags="--draft --prerelease" ;;
             *) flags="--latest" ;;
           esac
-          notes=$(awk -v v="$VERSION" 'index($0, "## " v) == 1 {f=1; next} /^## / {f=0} f' CHANGELOG.md)
+          notes=$(awk -v v="$VERSION" '/^## / {f = ($2 == v); next} f' CHANGELOG.md)
           gh release create "$GITHUB_REF_NAME" "$ZIP" SHA256SUMS.txt $flags \
             --title "PS Package Pusher $VERSION" --notes "${notes:-See CHANGELOG.md}"
