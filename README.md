@@ -37,9 +37,8 @@
 | | |
 |---|---|
 | **Version** | see [Releases](../../releases); the app shows its version at the bottom of Settings |
-| **Works** | everything in the v1 feature list, tested end-to-end against a mock console |
+| **Works** | everything in the feature list below, tested end-to-end against a mock console |
 | **Tested on a PS4** | RPI 3.58, with two PCs and three different PS4 consoles: install of game / update / DLC and homebrew apps, packages > 4 GB, pause / resume, cancel, resume after closing the app; see Known limitations below for what was not tested |
-| **Looking for testers** | **Find console** (new in 1.2.0) was developed against a mock console. One tester reported that the 1.2.0 test version works on their PS4; more reports are welcome |
 
 ## ✨ Features
 
@@ -178,8 +177,8 @@ Console error codes (`CE-…`, `0x8099…`) are explained where known; unknown o
 ## ⚠️ Known limitations
 
 - Remote PKG Installer has no "list installed titles" API, so uninstall works on items in the queue or on a typed Title ID / Content ID.
-- Some RPI 3.58 behaviour is not confirmed yet (whether reinstalling keeps save data); the app tolerates both known variants of the JSON fields.
-- Not tested on a console yet: split packages, save data after uninstall, rest mode during a transfer, a pulled network cable or removed USB disk during a transfer, and package types other than game, update, DLC and homebrew app (for example themes).
+- Some RPI 3.58 behaviour is not confirmed (whether reinstalling keeps save data); the app tolerates both known variants of the JSON fields.
+- Not tested on a console: split packages, save data after uninstall, rest mode during a transfer, a pulled network cable or removed USB disk during a transfer, and package types other than game, update, DLC and homebrew app (for example themes).
 - A finished install is removed from the PS4 Downloads list about a minute after it completes. If you close the app within that minute, that entry stays; remove it in Notifications → Downloads.
 - **Find console** checks the first 254 addresses of each private network this PC is on (up to 4 networks). In a larger or separate network, enter the IP by hand.
 - One console at a time; HTTP only on the local network (RPI does not support HTTPS).
@@ -197,7 +196,7 @@ Console error codes (`CE-…`, `0x8099…`) are explained where known; unknown o
 | Windows | **windows-sys**, **rfd**, **winresource** | sleep blocking, UAC, file dialogs, tray notifications, icon + version info |
 | Data | **serde_json** | `config.json` and `queue.json` with atomic writes |
 | Fonts / icons | Inter, Audiowide, Phosphor | embedded in the exe |
-| Quality | `cargo test`, clippy `-D warnings`, rustfmt, mock console | 58 automated tests |
+| Quality | `cargo test`, clippy `-D warnings`, rustfmt, mock console | 85 automated tests |
 | CI / release | GitHub Actions | tag → build, licenses, zip, SHA-256, GitHub release (stable tag: published as Latest; `-` tag: draft pre-release) |
 
 ## 🔧 Building from source
