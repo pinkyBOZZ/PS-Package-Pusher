@@ -2,6 +2,16 @@
 
 All notable changes to PS Package Pusher. Versions follow Semantic Versioning.
 
+## 1.2.1
+
+### Fixed
+
+- When Windows Firewall, a VPN or the router blocked the console from reaching the PC, every package could fail with RPI-01 "unreachable: Timeout" and no hint about the cause. The app now shows `FW-01`, which explains what to allow.
+
+### Changed
+
+- Built with Rust 1.101.0.
+
 ## 1.2.0
 
 ### Added

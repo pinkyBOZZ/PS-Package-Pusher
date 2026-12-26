@@ -9,7 +9,7 @@ use crate::{
     logging::Logger,
     net,
     pkg::{self, CONTENT_LICENSE_ONLY, Kind, PkgError, scan},
-    rpi::{Client, LastReach, RpiDialect, RpiError, UninstallKind},
+    rpi::{Client, LastReach, RpiDialect, RpiError, UninstallKind, Unreachable},
     server::{self, Server, ServerEvent, registry},
     storage, winapi,
 };
@@ -35,6 +35,7 @@ pub struct EngineTimings {
     pub tick: Duration,
     pub fw01: Duration,
     pub stall: Duration,
+    pub install: Duration,
     pub verify_tries: u32,
     pub verify_gap: Duration,
     pub confirm_gap: Duration,
@@ -50,6 +51,7 @@ impl Default for EngineTimings {
             tick: Duration::from_secs(1),
             fw01: Duration::from_secs(20),
             stall: Duration::from_secs(60),
+            install: Duration::from_secs(10),
             verify_tries: 3,
             verify_gap: Duration::from_secs(2),
             confirm_gap: Duration::from_secs(2),
@@ -1403,7 +1405,7 @@ impl Engine {
     fn step_start(&mut self, i: usize) {
         let urls = self.register(i);
         let c = self.client.as_ref().expect("ensure_connection");
-        let (r, ex) = c.install(&urls);
+        let (r, ex) = c.install(&urls, self.o.timings.install);
         match r {
             Ok(task) => {
                 self.items[i].task_id = Some(task);
@@ -1424,6 +1426,21 @@ impl Engine {
                     RpiError::Fail { error, .. } => error.clone(),
                     other => other.to_string(),
                 };
+                // the console reads the package before it answers install: requests made during the wait are still queued
+                if e == RpiError::Unreachable(Unreachable::Timeout) {
+                    self.server_events();
+                    let Some(saw) = self.active.as_ref().map(|a| a.saw_request) else {
+                        return;
+                    };
+                    if !saw {
+                        let secs = self.o.timings.install.as_secs();
+                        return self.fail(
+                            i,
+                            ErrorReport::new(Code::Fw01, format!("no request in {secs} s"))
+                                .with_technical(ex.body),
+                        );
+                    }
+                }
                 self.fail(
                     i,
                     ErrorReport::new(Code::Rpi01, detail).with_technical(ex.body),

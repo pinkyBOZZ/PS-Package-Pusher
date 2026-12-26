@@ -49,6 +49,9 @@ pub struct MockConfig {
     pub stall_after: Option<u64>,
     /// Accept install but never fetch → FW-01.
     pub no_fetch: bool,
+    /// Like a real console behind a blocked firewall: install does not answer for this long.
+    /// With `no_fetch` false it first fetches one small range of the first URL.
+    pub install_hang: Option<Duration>,
     /// No `/api/log`, no fork progress fields.
     pub legacy: bool,
     pub reject_all_403: bool,
@@ -76,6 +79,7 @@ impl Default for MockConfig {
             error_code: 0x8099_0085,
             stall_after: None,
             no_fetch: false,
+            install_hang: None,
             legacy: false,
             reject_all_403: false,
             installed: Vec::new(),
@@ -395,6 +399,13 @@ impl Mock {
             .collect();
         if urls.is_empty() || !urls.iter().all(|u| valid_url(u)) {
             return fail("invalid url");
+        }
+        if let Some(hang) = self.cfg.install_hang {
+            if !self.cfg.no_fetch {
+                let _ = fetch(&urls[0], "GET", Some((0, 1023)), self.cfg.stall_timeout);
+            }
+            thread::sleep(hang);
+            return fail("timeout");
         }
         let id = {
             let mut st = self.lock();

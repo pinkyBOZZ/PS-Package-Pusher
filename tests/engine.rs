@@ -41,6 +41,7 @@ fn timings() -> EngineTimings {
         tick: Duration::from_millis(20),
         fw01: Duration::from_millis(800),
         stall: Duration::from_millis(800),
+        install: Duration::from_secs(1),
         verify_tries: 3,
         verify_gap: Duration::from_millis(20),
         confirm_gap: Duration::from_millis(20),
@@ -362,6 +363,28 @@ fn stall_fail_code_and_fw01() {
             t.items.values().all(|i| i.task_id.is_none()),
             "{name}: task_id kept"
         );
+        t.stop();
+    }
+}
+
+#[test]
+fn install_timeout_blames_firewall_only_without_requests() {
+    for (name, no_fetch, code) in [
+        ("hang_silent", true, Code::Fw01),
+        ("hang_fetch", false, Code::Rpi01),
+    ] {
+        let mcfg = MockConfig {
+            install_hang: Some(Duration::from_secs(2)),
+            no_fetch,
+            ..Default::default()
+        };
+        let mut t = start(name, mcfg, false);
+        let p = pkg(&t.dir.clone(), "g.pkg", Fixture::game("CUSA00020"));
+        t.add(vec![p], 1);
+        t.tx.send(Command::StartQueue).unwrap();
+        t.wait(name, |t| t.items.values().all(|i| i.state == State::Failed));
+        let err = t.items.values().next().unwrap().error.clone().unwrap();
+        assert_eq!(err.code, code, "{name}: {err:?}");
         t.stop();
     }
 }

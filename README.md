@@ -13,7 +13,7 @@
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/Windows%2011-x64-0078D6?logo=windows11&logoColor=white" alt="Windows 11 x64">
-  <img src="https://img.shields.io/badge/Rust-1.100.1-000000?logo=rust&logoColor=white" alt="Rust 1.100.1">
+  <img src="https://img.shields.io/badge/Rust-1.101.0-000000?logo=rust&logoColor=white" alt="Rust 1.101.0">
   <img src="https://img.shields.io/badge/UI-egui%200.38-5CC8FF" alt="egui 0.38">
   <img src="https://img.shields.io/badge/console-RPI%203.58-FF2E97" alt="Remote PKG Installer 3.58">
   <img src="https://img.shields.io/badge/languages-EN%20%7C%20BS-B98CFF" alt="English and Bosnian">
@@ -140,7 +140,7 @@ Every error has a code; the app shows the full explanation (and the console log 
 | `CFG-01` | The value is not an IPv4 address. RPI 3.58 rejects host names. | Enter the IP shown on the console screen (e.g. 192.168.1.50). |
 | `CFG-02` | A settings file was damaged. It was saved as <file> and defaults were loaded. | Enter your settings again. Please report the bug with the file attached. |
 | `CFG-03` | Invalid ID. | Title ID: 4 letters + 5 digits (CUSA12345). Content ID as shown on the package. |
-| `FW-01` | The console accepted the install but never requested the file. It cannot reach this computer. | Allow the app in Windows Firewall (Private network), check that the network is Private, and turn off VPN or router AP isolation. |
+| `FW-01` | The console never requested the file. It cannot reach this computer. | Allow the app in Windows Firewall (Private network), check that the network is Private, and turn off VPN or router AP isolation. |
 | `FW-02` | Nothing was changed: the Windows confirmation was declined. | Click again and confirm, or use the Windows prompt. |
 | `FW-03` | Windows did not accept the firewall rule: <detail> | Allow the app manually (see the firewall guide). |
 | `FW-04` | This computer's firewall is managed by a policy (e.g. your company). Local rules have no effect. | Contact your administrator or use another computer. |
@@ -188,7 +188,7 @@ Console error codes (`CE-…`, `0x8099…`) are explained where known; unknown o
 
 | Area | What | Why |
 |---|---|---|
-| Language | **Rust 1.100.1** (edition 2024), static CRT | one small `.exe`, no runtime to install |
+| Language | **Rust 1.101.0** (edition 2024), static CRT | one small `.exe`, no runtime to install |
 | UI | **egui / eframe 0.38** (glow), AccessKit | immediate-mode UI, no repaint when idle, screen-reader names |
 | Talking to RPI | **ureq 3** | blocking HTTP client, explicit timeouts, no proxy |
 | Serving packages | own HTTP server on `std::net` | Range > 4 GB, connection limit, IP filter |
@@ -196,7 +196,7 @@ Console error codes (`CE-…`, `0x8099…`) are explained where known; unknown o
 | Windows | **windows-sys**, **rfd**, **winresource** | sleep blocking, UAC, file dialogs, tray notifications, icon + version info |
 | Data | **serde_json** | `config.json` and `queue.json` with atomic writes |
 | Fonts / icons | Inter, Audiowide, Phosphor | embedded in the exe |
-| Quality | `cargo test`, clippy `-D warnings`, rustfmt, mock console | 85 automated tests |
+| Quality | `cargo test`, clippy `-D warnings`, rustfmt, mock console | 86 automated tests |
 | CI / release | GitHub Actions | tag → build, licenses, zip, SHA-256, GitHub release (stable tag: published as Latest; `-` tag: draft pre-release) |
 
 ## 🔧 Building from source

@@ -167,7 +167,7 @@ fn install_downloads_from_pspp_server() {
     .unwrap();
     let c = client(&m, RpiDialect::default());
     assert!(!c.is_exists("CUSA00042").0.unwrap().exists);
-    let id = c.install(&urls).0.unwrap();
+    let id = c.install(&urls, Duration::from_secs(10)).0.unwrap();
     let t0 = Instant::now();
     loop {
         let p = c.progress(id).0.unwrap();
@@ -185,7 +185,11 @@ fn install_downloads_from_pspp_server() {
             .any(|e| matches!(e, pspp::server::ServerEvent::Request { .. }))
     );
     assert!(matches!(
-        c.install(&["http://127.0.0.1:1/a.pkg?x=1".into()]).0,
+        c.install(
+            &["http://127.0.0.1:1/a.pkg?x=1".into()],
+            Duration::from_secs(10)
+        )
+        .0,
         Err(RpiError::Fail { .. })
     ));
     m.stop();

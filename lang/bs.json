@@ -74,7 +74,7 @@
   "error.CFG-03.what": "Neispravan ID.",
   "error.CFG-03.why": "Vrijednost ne odgovara formatu ID-a.",
   "error.FW-01.action": "Dozvoli aplikaciju u Windows Firewallu (Private mreža), provjeri da je mreža Private i isključi VPN ili AP isolation na ruteru.",
-  "error.FW-01.what": "Konzola je prihvatila instalaciju, ali nikad nije zatražila fajl. Ne može doći do ovog računara.",
+  "error.FW-01.what": "Konzola nije zatražila fajl. Ne može doći do ovog računara.",
   "error.FW-01.why": "Najčešće Windows Firewall, Public mrežni profil, VPN ili AP isolation na ruteru blokiraju konzolu.",
   "error.FW-02.action": "Klikni ponovo i potvrdi, ili koristi Windowsov prompt.",
   "error.FW-02.what": "Ništa nije promijenjeno: Windows potvrda je odbijena.",

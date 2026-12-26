@@ -73,7 +73,7 @@
   "error.CFG-03.what": "Invalid ID.",
   "error.CFG-03.why": "The value does not match the ID format.",
   "error.FW-01.action": "Allow the app in Windows Firewall (Private network), check that the network is Private, and turn off VPN or router AP isolation.",
-  "error.FW-01.what": "The console accepted the install but never requested the file. It cannot reach this computer.",
+  "error.FW-01.what": "The console never requested the file. It cannot reach this computer.",
   "error.FW-01.why": "Usually Windows Firewall, a Public network profile, a VPN or router AP isolation blocks the console.",
   "error.FW-02.action": "Click again and confirm, or use the Windows prompt.",
   "error.FW-02.what": "Nothing was changed: the Windows confirmation was declined.",

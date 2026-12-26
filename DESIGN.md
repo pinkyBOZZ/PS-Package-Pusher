@@ -733,7 +733,7 @@ Korisnik klikne "Pokreni red" (`Ctrl+Enter`). Za svaku stavku redom:
 4. **Uninstalling** (samo Reinstaliraj za igru): `POST /api/uninstall_game {"title_id":…}`. 200/success → dalje; 404 sa RPI JSON tijelom = "nije instalirano" → dalje (log info); ostalo → `Failed`. Zatim ponovni `is_exists` mora vratiti "ne postoji" (max 3 pokušaja, razmak 2 s).
 5. **Starting**: `POST /api/install {"type":"direct","packages":[url_0, url_1, …]}` → `task_id`. Odgovor `fail` → `Failed` (RPI-01). Engine pamti `task_id` u stavci i snima red.
 6. **Transferring**: polling `get_task_progress` svake 1 s (9.2). Paralelno server bilježi zadnju aktivnost za tu stavku.
-   - Nijedan HTTP zahtjev konzole ka serveru u prvih 20 s nakon `task_id` → `Failed` (FW-01).
+   - Nijedan HTTP zahtjev konzole ka serveru u prvih 20 s nakon `task_id` → `Failed` (FW-01). FW-01 se podiže i kad `/api/install` istekne (10 s) prije `task_id`-a, a konzola nije poslala nijedan zahtjev (konzola čita paket prije odgovora na install).
    - `error ≠ 0` u progresu → `Failed` (RPI-04) + preuzimanje `/api/log`.
    - Napredak ne raste 60 s, a nije `Paused` → `Failed` (RPI-05).
 7. **Installing / Done**: kad `transferred_total ≥ length_total > 0` (ili fork `progress_percent == 100`) — stanje `Installing` dok RPI ne javi završetak; za igre `is_exists` potvrđuje instalaciju (polling 2 s, max 10 min) → `Done`. Za update/DLC `Done` čim RPI javi završetak. Signal završetka izmjeren 2026-11-21 (Sesija B): ~1 s nakon zadnjeg bajta; zasebna faza instalacije nije potrebna (14.1/4).
@@ -1143,7 +1143,7 @@ Svaka greška ima stabilan kod (koristi se u logu, i18n ključevima i README tro
 | NET-04 | Mreža | odgovor nije RPI JSON | Na tom portu radi nešto drugo | Provjeri IP/port |
 | NET-05 | RPI | 404 bez JSON tijela | Ova verzija RPI-ja nema očekivani endpoint | Instaliraj RPI 3.58 (fork rawblue33) |
 | NET-06 | Mreža | PC IP nije određen | Računar nema rutu do konzole | Spoji računar na istu mrežu; ili unesi PC IP ručno |
-| FW-01 | Firewall | API OK, a konzola ne zatraži fajl u 20 s | Konzola ne može doći do računara | Uputa 4.9 (Allow access, Private mreža, VPN, AP isolation) |
+| FW-01 | Firewall | API OK, a konzola ne zatraži fajl u 20 s; ili `/api/install` istekne (10 s) bez ikakvog zahtjeva konzole | Konzola ne može doći do računara | Uputa 4.9 (Allow access, Private mreža, VPN, AP isolation) |
 | FW-02 | Firewall (info) | UAC potvrda odbijena | Pravilo nije promijenjeno | Ponovo klikni i potvrdi, ili koristi Windowsov prompt (4.9) |
 | FW-03 | Firewall | `netsh` nije uspio | Windows nije prihvatio pravilo: `<izlaz>` | Uputa 4.9 (ručno dozvoljavanje) |
 | FW-04 | Firewall | `AllowLocalFirewallRules = False` | Firewall ovog računara vodi politika (npr. firma); lokalna pravila nemaju efekta | Obrati se administratoru ili koristi drugi računar |

@@ -10,7 +10,6 @@ use std::{
 
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
 pub const CALL_TIMEOUT: Duration = Duration::from_secs(5);
-pub const INSTALL_TIMEOUT: Duration = Duration::from_secs(10);
 const BODY_LIMIT: u64 = 1024 * 1024;
 const LOG_LIMIT: u64 = 2 * 1024 * 1024;
 
@@ -208,11 +207,11 @@ impl Client {
         (r.and_then(|(s, b)| classify(s, &b)), ex)
     }
 
-    pub fn install(&self, urls: &[String]) -> (Result<u64, RpiError>, Exchange) {
+    pub fn install(&self, urls: &[String], timeout: Duration) -> (Result<u64, RpiError>, Exchange) {
         let (r, ex) = self.call_t(
             "/api/install",
             json!({"type": "direct", "packages": urls}),
-            INSTALL_TIMEOUT,
+            timeout,
         );
         let r = r.and_then(|v| {
             num_field(&v, &["task_id"]).ok_or(RpiError::BadResponse {
